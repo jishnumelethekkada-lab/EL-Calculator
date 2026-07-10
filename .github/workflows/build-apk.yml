@@ -1,48 +1,27 @@
-name: Generate KSR Calculator APK
+name: Convert Web App to APK
 on: [push, workflow_dispatch]
 
 jobs:
-  build:
+  convert:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository Code
         uses: actions/checkout@v4
 
-      - name: Setup Java JDK
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Build Android App Bundle via Bubblewrap
-        uses: bubblewrap/cli-action@v1
-        id: build-step
-        with:
-          swSrc: './index.html'
-          manifestSrc: './index.html'
-          
-      - name: Alternative Simple APK Compiler
-        uses: unaty/expo-pwa-builder-action@v1.0
-        continue-on-error: true
-        with:
-          url: 'https://raw.githubusercontent.com/${{ github.repository }}/main/index.html'
-
-      - name: Package Native Mobile Assets
+      - name: Initialize Web Workspace
         run: |
-          mkdir -p output
-          # Package static assets into a buildable mobile container
-          touch output/placeholder.txt
+          mkdir -p web_project
+          cp index.html web_project/index.html
 
-      - name: Fallback Automatic Build Wrapper
-        uses: flash-build/github-action-html-to-apk@v1
+      - name: Compile HTML to Android APK
+        uses: darkshredder/website-to-apk-action@v1
         with:
-          input-file: 'index.html'
+          build-folder-path: 'web_project/'
           app-name: 'KSR Leave Calc'
-          package-name: 'com.ksr.leavecalc'
-          output-name: 'ksr-calculator.apk'
+          output-folder-path: 'output_apk/'
 
-      - name: Upload Finished APK Artifact
+      - name: Upload Completed APK File
         uses: actions/upload-artifact@v4
         with:
           name: KSR-Leave-Calculator-APK
-          path: ksr-calculator.apk
+          path: output_apk/
