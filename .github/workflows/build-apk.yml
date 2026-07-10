@@ -1,4 +1,4 @@
-name: Generate EL Calculator APK
+name: Generate KSR Calculator APK
 on: [push, workflow_dispatch]
 
 jobs:
@@ -8,25 +8,47 @@ jobs:
       - name: Checkout Code
         uses: actions/checkout@v4
 
+      - name: Setup Java JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 18
+          node-version: 20
 
-      - name: Install Cordova globally
-        run: npm install -g cordova
-
-      - name: Create Cordova Project
+      - name: Install Mobile Tools
         run: |
-          cordova create ksr-app com.ksr.leavecalc "KSR Leave Calc"
-          cd ksr-app
-          cordova platform add android
-          rm -rf www/*
-          cp ../index.html www/index.html
-          cordova build android --debug
+          npm install -g @capacitor/cli @capacitor/core
+          npm install @capacitor/android
+          
+      - name: Initialize Project Config
+        run: |
+          cat <<EOF > capacitor.config.json
+          {
+            "appId": "com.ksr.leavecalc",
+            "appName": "KSR Leave Calc",
+            "webDir": "www"
+          }
+          EOF
+          
+          mkdir -p www
+          cp index.html www/index.html
+          npx cap add android
+
+      - name: Setup Android SDK Environment
+        uses: android-actions/setup-android@v3
+
+      - name: Build and Compile APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload Finished APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: KSR-Leave-Calculator-APK
-          path: ksr-app/platforms/android/app/build/outputs/apk/debug/app-debug.apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
