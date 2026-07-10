@@ -1,0 +1,35 @@
+FUNCTION calculate_earned_leave(doj, end_date, emp_type, leave_days, dies_non, el_taken, opening_balance):
+    
+    # 1. Calculate total calendar periods
+    total_service_years = (end_date - doj).years
+    
+    # 2. Part-Time Logic
+    IF emp_type == "Part-Time":
+        total_earned = 0
+        FOR each calendar_year in service_range:
+            eligible_days = get_eligible_days(calendar_year_start, calendar_year_end, leave_days, dies_non)
+            year_earned = round(eligible_days / 22)
+            if year_earned > 15: year_earned = 15
+            total_earned += year_earned
+            
+    # 3. Full-Time Logic
+    ELSE:
+        # First year block
+        first_year_end = doj + 1 year
+        eligible_days_y1 = get_eligible_days(doj, first_year_end, leave_days, dies_non)
+        
+        # Subsequent years block
+        eligible_days_subsequent = get_eligible_days(first_year_end, end_date, leave_days, dies_non)
+        
+        # Check for 3-year recalculation rule
+        if total_service_years >= 3:
+            earned_y1 = round(eligible_days_y1 / 11) # Recalculated rate
+        else:
+            earned_y1 = round(eligible_days_y1 / 22) # Standard first year rate
+            
+        earned_subsequent = round(eligible_days_subsequent / 11)
+        total_earned = earned_y1 + earned_subsequent
+
+    # 4. Final Balance
+    final_balance = opening_balance + total_earned - el_taken
+    RETURN final_balance
